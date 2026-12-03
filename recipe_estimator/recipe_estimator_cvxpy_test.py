@@ -319,3 +319,121 @@ def test_quantity_max_is_skipped_if_infeasible_with_the_label():
     assert product['recipe_estimator']['skipped_quantity_max'] == ['en:preservative']
     assert abs(b['percent_estimate'] - 10) <= 0.5
     assert preservative['percent_estimate'] >= b['percent_estimate'] - 0.01
+
+
+def meat(id, water=60):
+    return {
+        'id': id,
+        'nutrients': {
+            'water': {'percent_nom': water, 'percent_min': water, 'percent_max': water},
+            'proteins': {'percent_nom': 20, 'percent_min': 20, 'percent_max': 20},
+            'fat': {'percent_nom': 100 - water - 20, 'percent_min': 100 - water - 20, 'percent_max': 100 - water - 20},
+        }
+    }
+
+
+def salt():
+    return {
+        'id': 'en:salt',
+        'nutrients': {
+            'salt': {'percent_nom': 100, 'percent_min': 100, 'percent_max': 100},
+        }
+    }
+
+
+def dried_sausage(ingredients, specific_ingredients):
+    return {
+        'code': 'test',
+        'ingredients': ingredients,
+        'specific_ingredients': specific_ingredients,
+        'nutriments': {
+            'proteins_100g': 28,
+            'fat_100g': 28,
+            'salt_100g': 4,
+        }}
+
+
+def test_specific_ingredient_quantity_for_100g_of_product():
+    # "Viande de porc, sel. 100 g de rosette sont élaborés à partir de 135 g de viande de porc"
+    product = dried_sausage(
+        [meat('en:pork-meat'), salt()],
+        [{'id': 'en:pork-meat', 'ingredient': 'viande de porc', 'quantity_g': 135,
+          'text': '100 g de rosette sont élaborés à partir de 135 g de viande de porc'}],
+    )
+
+    estimate_recipe(product)
+
+    pork = product['ingredients'][0]
+    assert abs(pork['quantity_estimate'] - 135) <= 0.5
+    assert abs(sum(ingredient['percent_estimate'] for ingredient in product['ingredients']) - 100) < 0.1
+    assert 'skipped_specific_ingredients' not in product['recipe_estimator']
+
+
+def test_specific_ingredients_quantities_for_several_ingredients():
+    # "100 g de salami sont élaborés à partir de 92 g de viande de porc et 46 g de viande de bœuf"
+    product = dried_sausage(
+        [meat('en:pork-meat'), meat('en:beef-meat'), salt()],
+        [{'id': 'en:pork-meat', 'quantity_g': 92}, {'id': 'en:beef-meat', 'quantity_g': 46}],
+    )
+
+    estimate_recipe(product)
+
+    pork, beef, _ = product['ingredients']
+    assert abs(pork['quantity_estimate'] - 92) <= 0.5
+    assert abs(beef['quantity_estimate'] - 46) <= 0.5
+
+
+def test_specific_ingredient_quantity_of_a_parent_applies_to_the_sum_of_its_children():
+    # "100 g de produit fini préparé à partir de 130 g de viande"
+    product = dried_sausage(
+        [meat('en:pork-meat'), meat('en:beef-meat'), salt()],
+        [{'id': 'en:meat', 'quantity_g': 130}],
+    )
+
+    estimate_recipe(product)
+
+    pork, beef, _ = product['ingredients']
+    assert abs(pork['quantity_estimate'] + beef['quantity_estimate'] - 130) <= 0.5
+
+
+def test_specific_ingredient_quantity_of_a_compound_ingredient():
+    product = dried_sausage(
+        [{'id': 'en:meat', 'ingredients': [meat('en:pork-meat'), meat('en:beef-meat')]}, salt()],
+        [{'id': 'en:meat', 'quantity_g': 130}],
+    )
+
+    estimate_recipe(product)
+
+    meat_ingredient = product['ingredients'][0]
+    pork, beef = meat_ingredient['ingredients']
+    assert abs(pork['quantity_estimate'] + beef['quantity_estimate'] - 130) <= 0.5
+
+
+def test_specific_ingredient_quantities_that_cannot_be_applied_are_skipped():
+    product = dried_sausage(
+        [meat('en:pork-meat'), salt()],
+        [
+            # no matching ingredient in the list
+            {'id': 'en:turkey-meat', 'quantity_g': 120},
+            # more than what the water loss allows (60% water: at most 250 g for 100 g of product)
+            {'id': 'en:pork-meat', 'quantity_g': 400},
+            # applied
+            {'id': 'en:pork-meat', 'quantity_g': 140},
+        ],
+    )
+
+    estimate_recipe(product)
+
+    assert product['recipe_estimator']['skipped_specific_ingredients'] == ['en:turkey-meat', 'en:pork-meat']
+    assert abs(product['ingredients'][0]['quantity_estimate'] - 140) <= 0.5
+
+
+def test_specific_ingredient_quantity_is_not_used_if_the_label_specifies_a_percent():
+    pork = meat('en:pork-meat')
+    pork['percent'] = 140
+    product = dried_sausage([pork, salt()], [{'id': 'en:pork-meat', 'quantity_g': 120}])
+
+    estimate_recipe(product)
+
+    assert product['recipe_estimator']['skipped_specific_ingredients'] == ['en:pork-meat']
+    assert abs(product['ingredients'][0]['quantity_estimate'] - 140) <= 0.5
