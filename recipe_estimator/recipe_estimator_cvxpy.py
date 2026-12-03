@@ -6,7 +6,7 @@ from .fitness import get_objective_function_args, objective as objective_functio
 
 from .prepare_nutrients import prepare_nutrients
 from .nutrients import ensure_float
-from .ingredient_limits import get_quantity_max
+from .ingredient_limits import get_quantity_max, get_inherited_value
 
 POWER = -1.7
 EVAPORATION_COST = 0.01
@@ -270,6 +270,66 @@ def add_quantity_max_constraints(ingredients, constraints, quantity_max_constrai
     return skipped
 
 
+def get_leaf_indexes_of_matching_ingredients(ingredient_vars, specific_ingredient_id):
+    """Return the indexes in ingredient_quantities of the leaf ingredients that are the specific ingredient
+    or one of its children in the ingredients taxonomy (e.g. en:pork-meat for en:meat).
+
+    For a compound ingredient that matches, all its leaf ingredients are returned.
+    Return None if a matching ingredient has a percent specified on the label: the label percent is used instead."""
+    leaf_indexes = []
+    for ingredient_var in ingredient_vars:
+        ingredient_id = ingredient_var["ingredient"].get("id", "")
+        is_matching, _ = get_inherited_value(ingredient_id, {specific_ingredient_id: True})
+        if is_matching:
+            if ingredient_var["percent"] is not None:
+                return None
+            first_index = ingredient_var["leaf_ingredient_index"]
+            last_index = ingredient_var.get("last_child_index", first_index + 1)
+            leaf_indexes.extend(range(first_index, last_index))
+        elif "ingredients" in ingredient_var:
+            child_leaf_indexes = get_leaf_indexes_of_matching_ingredients(ingredient_var["ingredients"], specific_ingredient_id)
+            if child_leaf_indexes is None:
+                return None
+            leaf_indexes.extend(child_leaf_indexes)
+    return leaf_indexes
+
+
+def add_specific_ingredients_quantity_constraints(product, constraints, ingredient_vars, ingredient_quantities):
+    """Add constraints for the quantities of specific ingredients mentioned on the label, and return the ids
+    of the specific ingredients whose quantity was not applied.
+
+    Product Opener extracts statements like "100 g de rosette sont élaborés à partir de 135 g de viande de porc"
+    or "prepared with 50 g of fruits per 100 g of product" to the specific_ingredients field, with a quantity_g
+    that is the quantity of raw ingredient used for 100 g of finished product (EU regulation 1169/2011 Annex VIII
+    point 4(a)). This is what ingredient_quantities are, so the raw quantity of the matching ingredients
+    (before any water loss) is constrained to the quantity on the label, whatever the basis of the label percents.
+
+    A quantity is not applied if no ingredient of the list matches the specific ingredient, if a matching ingredient
+    has a percent specified on the label, or if it is not feasible with the other constraints.
+
+    Must be called after all other constraints have been added."""
+    skipped = []
+    for specific_ingredient in product.get("specific_ingredients", []):
+        quantity_g = specific_ingredient.get("quantity_g")
+        specific_ingredient_id = specific_ingredient.get("id")
+        if not isinstance(quantity_g, (int, float)) or not specific_ingredient_id:
+            continue
+
+        leaf_indexes = get_leaf_indexes_of_matching_ingredients(ingredient_vars, specific_ingredient_id)
+        if not leaf_indexes:
+            skipped.append(specific_ingredient_id)
+            continue
+
+        quantity_min, quantity_max = get_ingredient_range(quantity_g)
+        quantity = cp.sum(ingredient_quantities[leaf_indexes])
+        quantity_constraints = [quantity >= quantity_min, quantity <= quantity_max]
+        if is_feasible(constraints + quantity_constraints):
+            constraints.extend(quantity_constraints)
+        else:
+            skipped.append(specific_ingredient_id)
+    return skipped
+
+
 def add_percent_constraints(ingredients, constraints, percent_constraints, total_mixing_bowl_weight):
     """Add constraints for the percents specified on the label, and return the basis used.
 
@@ -450,6 +510,13 @@ def estimate_recipe(product, use_simple_estimates=False):
     specified_percents_basis = add_percent_constraints(ingredients, constraints, percent_constraints, total_mixing_bowl_weight)
     if specified_percents_basis:
         recipe_estimator["specified_percents_basis"] = specified_percents_basis
+
+    # Quantities of specific ingredients for 100 g of product (e.g. "made from 135 g of pork"), if feasible
+    skipped_specific_ingredients = add_specific_ingredients_quantity_constraints(
+        product, constraints, ingredient_vars, ingredient_quantities
+    )
+    if skipped_specific_ingredients:
+        recipe_estimator["skipped_specific_ingredients"] = skipped_specific_ingredients
 
     # Pass 1A: Run estimate_percentages to get initial estimates for the ingredient quantities and objectives
     # Initial estimates are based on a power-law series.

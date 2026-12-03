@@ -85,5 +85,6 @@ The API returns detailed results including:
 ## Technical Notes
 
 - The `percent_estimate` may be lower than `quantity_estimate` due to evaporation during processing
+- Quantities of specific ingredients extracted by Product Opener in the `specific_ingredients` field (e.g. "100 g of salami are made from 135 g of pork", `quantity_g`: 135) constrain the `quantity_estimate` of the matching ingredients (same id or children in the ingredients taxonomy), unless the label specifies a percent for them or the quantity is not feasible with the other constraints (listed in `recipe_estimator.skipped_specific_ingredients`)
 - Nutrients not declared on the product are still estimated and included
 - The system handles confidence levels from the CIQUAL database but doesn't use them for percentage ranges due to high variance
