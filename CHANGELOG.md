@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.4.3](https://github.com/openfoodfacts/recipe-estimator/compare/v0.4.2...v0.4.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* add missing ingredient_limits module for cvxpy estimator ([#184](https://github.com/openfoodfacts/recipe-estimator/issues/184)) ([cdb1438](https://github.com/openfoodfacts/recipe-estimator/commit/cdb143810f79691aef9dcaf39c1473115dd52e26))
+* cvxpy percent_estimate is the recipe share, quantity_estimate the quantity per 100 g ([#177](https://github.com/openfoodfacts/recipe-estimator/issues/177)) ([50c1a4c](https://github.com/openfoodfacts/recipe-estimator/commit/50c1a4cd2b5fddbe188f0d65153effaf81b8ece9))
+
+
+### Technical
+
+* pin GitHub Actions using workflow lockfile ([#178](https://github.com/openfoodfacts/recipe-estimator/issues/178)) ([8a5a8b8](https://github.com/openfoodfacts/recipe-estimator/commit/8a5a8b8d68c861bb78e95c20bdd6e98731deb278))
+* replace pull_request_target with pull_request ([#181](https://github.com/openfoodfacts/recipe-estimator/issues/181)) ([607bc1e](https://github.com/openfoodfacts/recipe-estimator/commit/607bc1ec82ed501238234d6d2b11e15777f3c796))
+* update labeler.yml for new files and labels ([#179](https://github.com/openfoodfacts/recipe-estimator/issues/179)) ([f1592bb](https://github.com/openfoodfacts/recipe-estimator/commit/f1592bb12c91424d0d38ea91f721013de242911a))
+
 ## [0.4.2](https://github.com/openfoodfacts/recipe-estimator/compare/v0.4.1...v0.4.2) (2026-08-19)
 
 
