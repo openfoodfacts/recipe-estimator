@@ -30,7 +30,8 @@ def test_estimate_recipe_simple_recipe():
             'fiber_100g': 10,
         }}
 
-    estimate_recipe(product)
+    # Without the pass 1 prior term, the nutrients determine the recipe
+    estimate_recipe(product, prior_weighting=0)
 
     metrics = product.get('recipe_estimator')
     assert metrics is not None
@@ -76,7 +77,8 @@ def test_estimate_recipe_subingredient_limits():
 
     # For the above there is no way to reach the proteins limit as the only ingredient with proteins is in second place
     # so can be at most 50%. Note use low values so that the nutrient variance is not too high which would cause it to switch to the simple approach
-    estimate_recipe(product)
+    # Without the pass 1 prior term, so that the nutrients determine the recipe
+    estimate_recipe(product, prior_weighting=0)
 
     metrics = product.get('recipe_estimator')
     assert metrics is not None
@@ -319,3 +321,35 @@ def test_quantity_max_is_skipped_if_infeasible_with_the_label():
     assert product['recipe_estimator']['skipped_quantity_max'] == ['en:preservative']
     assert abs(b['percent_estimate'] - 10) <= 0.5
     assert preservative['percent_estimate'] >= b['percent_estimate'] - 0.01
+
+
+def get_lentils_product():
+    # Red and yellow lentils have almost the same nutrients: the nutrients do not tell how much there is of each.
+    # The nutrient fit (pass 2) can reach the product proteins exactly with red lentils only.
+    def nutrients(proteins, carbohydrates):
+        return {
+            'proteins': {'percent_nom': proteins, 'percent_min': proteins, 'percent_max': proteins},
+            'carbohydrates': {'percent_nom': carbohydrates, 'percent_min': carbohydrates, 'percent_max': carbohydrates},
+        }
+    return {
+        'code': 'lentils',
+        'ingredients': [
+            {'id': 'en:red-lentils', 'nutrients': nutrients(24, 48)},
+            {'id': 'en:yellow-lentils', 'nutrients': nutrients(23.5, 48.5)},
+        ],
+        'nutriments': {'proteins_100g': 24, 'carbohydrates_100g': 48},
+    }
+
+
+def test_estimate_recipe_prior_keeps_ingredients_with_similar_nutrients():
+    # With the pass 1 prior term (default), pass 2 stays close to pass 1 when the nutrients cannot tell
+    # the ingredients apart, instead of removing the yellow lentils
+    product = get_lentils_product()
+
+    # Without the prior term, pass 2 reaches the product proteins exactly with red lentils only
+    estimate_recipe(product, prior_weighting=0)
+    assert product['ingredients'][1]['percent_estimate'] < 0.1
+
+    product = get_lentils_product()
+    estimate_recipe(product)
+    assert product['ingredients'][1]['percent_estimate'] > 10

@@ -11,6 +11,13 @@ from .ingredient_limits import get_quantity_max
 POWER = -1.7
 EVAPORATION_COST = 0.01
 UNKNOWN_INGREDIENT_WEIGHTING = 0.002
+# In pass 2, weight of the objective that keeps all ingredients close to the pass 1 solution.
+# Without it, the nutrient objective can have many equivalent solutions when ingredients have similar nutrient profiles
+# (e.g. mixed berries, mixed vegetables, red and yellow lentils), and the solver returns an extreme one
+# (e.g. 100% of the first ingredient and 0% of the others).
+# 0.1 was the best weight on the metrics test sets (tried 0.01, 0.03, 0.1, 0.3, 1): moving 10 g of ingredient costs about as
+# much as a typical pass 1 nutrient variance, so pass 2 moves away from pass 1 only when the nutrients clearly support it
+PRIOR_WEIGHTING = 0.1
 # Tolerance for rounding when checking if the percents specified on the label sum to more than 100%
 SPECIFIED_PERCENTS_SUM_TOLERANCE = 1
 # Ingredients under 2% can be listed in any order (EU regulation 1169/2011 Article 18 and Annex VII part A)
@@ -343,7 +350,12 @@ def estimate_percentages(
         else:
             # If ingredient has no nutrient information then add an objective to keep close to the initial estimate
             if len(ingredient["nutrients"]) == 0:
-                percent_unknown += initial_estimate
+                # Ingredients that are always used in small amounts (additives, flavourings, vitamins...)
+                # count at most for their maximum quantity. It matters when the maximum quantity constraint was skipped
+                # because it was infeasible (e.g. flavoured olive oil, where the oil can't exceed the fat of the product):
+                # the pass 1 estimate of the ingredient is then large, and would otherwise prevent the nutrient fit.
+                quantity_max = get_quantity_max(ingredient.get("id", "")) if index > 0 else None
+                percent_unknown += initial_estimate if quantity_max is None else min(initial_estimate, quantity_max)
                 nutrient_optimization_objectives.append(
                     UNKNOWN_INGREDIENT_WEIGHTING
                     * cp.square(ingredient_quantities[index] - initial_estimate)
@@ -400,7 +412,13 @@ def set_percentages(solution_x, ingredient_vars, product_total_quantity):
     return index, total_mixing_bowl_quantity, total_original_quantity
 
 
-def estimate_recipe(product, use_simple_estimates=False):
+def estimate_recipe(product, use_simple_estimates=False, prior_weighting=None):
+    """Estimate the recipe of the product (percent_estimate and quantity_estimate of the ingredients).
+
+    prior_weighting: weight of the pass 2 objective that keeps the ingredients close to the pass 1 solution
+    (default PRIOR_WEIGHTING)"""
+    if prior_weighting is None:
+        prior_weighting = PRIOR_WEIGHTING
     current = time.perf_counter()
     leaf_ingredient_count = prepare_nutrients(product, True)
     ingredients = product["ingredients"]
@@ -474,8 +492,9 @@ def estimate_recipe(product, use_simple_estimates=False):
     # Pass 2A: Run estimate_percentages again to get updated objectives + new percent unknown based on the solution from pass 1B (if we have one)
 
     nutrient_objectives = []
+    prior_objectives = []
     _, percent_unknown = estimate_percentages(
-        ingredient_quantities, nutrient_objectives, [], ingredients, pass1_solution, total=None
+        ingredient_quantities, nutrient_objectives, prior_objectives, ingredients, pass1_solution, total=None
     )
 
     # Pass 2B (optional): If we have nutrient information for the product and the ingredients,
@@ -525,6 +544,8 @@ def estimate_recipe(product, use_simple_estimates=False):
 
             objectives2 = list(nutrient_objectives)
             objectives2.append(evaporation_cost)
+            if prior_weighting:
+                objectives2.append(prior_weighting * sum(prior_objectives))
 
             prob2 = cp.Problem(cp.Minimize(sum(objectives2)), constraints)
             prob2.solve()
