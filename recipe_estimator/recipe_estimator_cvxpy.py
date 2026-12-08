@@ -7,6 +7,7 @@ from .fitness import get_objective_function_args, objective as objective_functio
 from .prepare_nutrients import prepare_nutrients
 from .nutrients import ensure_float
 from .ingredient_limits import get_quantity_max, get_inherited_value
+from .category_yields import get_category_yield, add_water_loss_to_initial_estimates
 
 POWER = -1.7
 EVAPORATION_COST = 0.01
@@ -537,17 +538,50 @@ def estimate_recipe(product, use_simple_estimates=False, prior_weighting=None):
     if skipped_specific_ingredients:
         recipe_estimator["skipped_specific_ingredients"] = skipped_specific_ingredients
 
+    # Expected total quantity of ingredients for 100 g of product, for categories of products that lose water (e.g. dry sausages).
+    # Not used if the label already gives quantities for 100 g of product.
+    expected_total_quantity = 100
+    specific_ingredients_applied = any(
+        isinstance(specific_ingredient.get("quantity_g"), (int, float))
+        and specific_ingredient.get("id") not in (skipped_specific_ingredients or [])
+        for specific_ingredient in product.get("specific_ingredients", [])
+    )
+    category_yield = None
+    if specified_percents_basis != "per_100g" and not specific_ingredients_applied:
+        category_yield = get_category_yield(product)
+    if category_yield is not None:
+        expected_total_quantity = category_yield["quantity"]
+        recipe_estimator["category_yield"] = {"name": category_yield["name"], "quantity": expected_total_quantity}
+        yield_constraints = [
+            cp.sum(ingredient_quantities) >= category_yield["min"],
+            cp.sum(ingredient_quantities) <= category_yield["max"],
+        ]
+        if is_feasible(constraints + yield_constraints):
+            constraints.extend(yield_constraints)
+        else:
+            recipe_estimator["category_yield"]["bounds_skipped"] = True
+
     # Pass 1A: Run estimate_percentages to get initial estimates for the ingredient quantities and objectives
-    # Initial estimates are based on a power-law series.
+    # Initial estimates are based on a power-law series that sums to 100 g.
     simple_objectives1 = []
     initial_estimates = []
-    estimate_percentages(
-        ingredient_quantities, [], simple_objectives1, ingredients, initial_estimates
-    )
+    if category_yield is None:
+        estimate_percentages(
+            ingredient_quantities, [], simple_objectives1, ingredients, initial_estimates
+        )
+    else:
+        # The initial estimates sum to the expected total quantity of ingredients, the extra quantity being water
+        # that is lost: it is added to the ingredients in proportion to their water content
+        estimate_percentages(ingredient_quantities, [], [], ingredients, initial_estimates)
+        initial_estimates = add_water_loss_to_initial_estimates(initial_estimates, water_proportions, expected_total_quantity)
+        estimate_percentages(
+            ingredient_quantities, [], simple_objectives1, ingredients, initial_estimates, total=None
+        )
 
     # Pass 1B: Run the solver with simple objectives
 
-    evaporation_cost = EVAPORATION_COST * cp.square(sum(ingredient_quantities) - 100)
+    # Cost for the evaporated water: the total quantity of ingredients should be close to the expected total quantity
+    evaporation_cost = EVAPORATION_COST * cp.square(sum(ingredient_quantities) - expected_total_quantity)
     objectives1 = list(simple_objectives1)
     objectives1.append(evaporation_cost)
 
