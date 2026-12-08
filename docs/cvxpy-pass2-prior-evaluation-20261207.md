@@ -110,7 +110,7 @@ solution without prior.)
 - The fallback is a safe improvement over current CVXPY (−0.4 to −1.6 pp, better on all 5 sets, significant on en-specified and
   other-mostly) and keeps the gain of Pass 2 on almost complete recipes, but it is a binary choice that throws away the nutrient
   information for the flagged products (about half of the fired products get worse).
-- The Pass 1 prior term (weight 0.1) is better on every test set (−0.9 to −2.1 pp vs current, −1.2 to −3.8 pp vs Pass 1) and
+- The Pass 1 prior term (weight 0.1; 0.03 was chosen later, see below) is better on every test set (−0.9 to −2.1 pp vs current, −1.2 to −3.8 pp vs Pass 1) and
   adding the fallback on top of it does not help. **Prefer the prior term**; do not enable the fallback together with it.
 - The comparison signals remain useful as an estimation warning: `pass2_removed_ingredient` (a listed ingredient estimated at ~0)
   could be reported without falling back, after re-checking it on the prior-term solution.
@@ -132,14 +132,36 @@ come from the vitamin and mineral maximum quantities added at the same time.
 | current (no prior) | 20.0 | 17.9 | 32.0 | 32.8 | 35.5 |
 | Pass 1 only | 20.2 | 17.5 | 33.7 | 35.5 | 37.3 |
 | 0.01 | 18.3 | 17.0 | 30.1 | 31.7 | 33.7 |
-| 0.03 + cap | 17.9 | 16.5 | 29.7 | 31.4 | 33.3 |
-| **0.1 + cap** | 17.8 | 16.3 | 29.9 | 31.6 | 33.5 |
+| **0.03 + cap** | 17.9 | 16.5 | 29.7 | 31.4 | 33.3 |
+| 0.1 + cap | 17.8 | 16.3 | 29.9 | 31.6 | 33.5 |
 | 0.3 + cap | 18.0 | 16.2 | 30.3 | 32.0 | 33.8 |
 | 1 | 18.6 | 16.5 | 30.9 | 32.8 | 34.5 |
 
 Paired differences vs 0.1 + cap: 0.03 + cap +0.1, +0.2, −0.2, −0.2, −0.1 pp (tie on average); 0.3 + cap +0.2, −0.1, +0.4, +0.4,
 +0.3 pp. 0.1 + cap vs current: −2.2, −1.6, −2.1, −1.2, −2.0 pp.
 
-Decision: PRIOR_WEIGHTING = 0.1 (API option `prior_weighting` to override it) with the cap of the percent unknown and the vitamin
-and mineral maximum quantities. The fallback is removed: it mostly gives worse results with the prior term, and would only add
-complexity.
+0.03 + cap vs current: −2.1 [−2.6, −1.5], −1.3 [−1.7, −1.0], −2.3 [−3.3, −1.4], −1.4 [−2.6, −0.1], −2.2 [−3.1, −1.2] pp.
+
+### EFSA RPC test set
+
+`recipe-estimator-metrics/test-sets/input/efsa-rpc-commercial`: 1,634 commercial recipes from the EFSA RPC model 2, with nutrients
+computed from each recipe with the estimator's CIQUAL 2025 profiles ("oracle" nutrients), and a variant with each nutrient
+multiplied by U(0.9, 1.1). The nutrients match the ingredients, so pure nutrient fitting is favoured, unlike on real labels. Mean
+error per product (pp), 1,609 products scored, CIQUAL 2025 ingredient profiles for all runs:
+
+| Weight | Exact nutrients | ±10 % nutrients | Mean of the 5 real-label sets |
+|---|---:|---:|---:|
+| current (no prior) | 14.8 | 20.8 | 27.6 |
+| 0.01 | 19.3 | 21.7 | 26.2 (no cap) |
+| **0.03** | 21.3 | 22.9 | 25.8 |
+| 0.1 | 23.6 | 24.5 | 25.8 |
+
+Any prior weight makes the EFSA results worse, more so with a stronger prior. With ±10 % noise, 0.03 is 2.1 pp worse than no
+prior, and 0.1 is 3.7 pp worse.
+
+Decision: PRIOR_WEIGHTING = 0.03 (API option `prior_weighting` to override it) with the cap of the percent unknown and the vitamin
+and mineral maximum quantities. 0.03 ties 0.1 on the real-label sets and does less harm on the EFSA set. The fallback is removed:
+it mostly gives worse results with the prior term, and would only add complexity.
+
+A single fixed weight can't be best both for nutrients that closely match the ingredients and for real labels. A weight that
+depends on how well pass 2 fits the nutrients was not tried.

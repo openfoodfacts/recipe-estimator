@@ -15,9 +15,10 @@ UNKNOWN_INGREDIENT_WEIGHTING = 0.002
 # Without it, the nutrient objective can have many equivalent solutions when ingredients have similar nutrient profiles
 # (e.g. mixed berries, mixed vegetables, red and yellow lentils), and the solver returns an extreme one
 # (e.g. 100% of the first ingredient and 0% of the others).
-# 0.1 was the best weight on the metrics test sets (tried 0.01, 0.03, 0.1, 0.3, 1): moving 10 g of ingredient costs about as
-# much as a typical pass 1 nutrient variance, so pass 2 moves away from pass 1 only when the nutrients clearly support it
-PRIOR_WEIGHTING = 0.1
+# 0.03 and 0.1 were the best weights on the real-label metrics test sets (tried 0.01, 0.03, 0.1, 0.3, 1). 0.03 is kept because it
+# does less harm than 0.1 on recipes whose nutrients match the ingredients (EFSA RPC test set): the weaker the prior, the closer
+# pass 2 gets to the exact nutrient fit. Pass 2 moves away from pass 1 only when the nutrients clearly support it
+PRIOR_WEIGHTING = 0.03
 # Tolerance for rounding when checking if the percents specified on the label sum to more than 100%
 SPECIFIED_PERCENTS_SUM_TOLERANCE = 1
 # Ingredients under 2% can be listed in any order (EU regulation 1169/2011 Article 18 and Annex VII part A)
