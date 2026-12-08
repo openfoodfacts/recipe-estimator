@@ -65,6 +65,14 @@ INGREDIENT_QUANTITY_MAX = {
     # "caramel" (caramel pieces, caramel sauce: median 6% on labels) is en:e150, "amaranth" (the grain) is en:e123
     "en:e150": None,
     "en:e123": None,
+    # Vitamins and minerals added to fortify foods (e.g. iron, thiamin and niacin in UK flour) are used in mg per 100 g.
+    # Calcium can be 0.1-0.5% in calcium enriched plant-based drinks, and minerals can be the main ingredient of food supplements
+    # (the maximum is not applied to the first ingredient).
+    "en:vitamins": 0.1,
+    "en:niacin": 0.1,
+    "en:riboflavin": 0.1,
+    "en:folic-acid": 0.1,
+    "en:minerals": 2,
     # No maximum for en:sweetener (often polyols), en:humectant (glycerol), en:raising-agent (baking powder),
     # en:flavour-enhancer (monosodium glutamate in seasonings), en:carrier
 }

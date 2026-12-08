@@ -169,8 +169,15 @@ async def recipe(request: Request):
         add_error(errors, "body", "invalid_json", "Invalid JSON")
         return _failure_response(errors, warnings)
 
-    use_simple = payload.get("options", {}).get("use_simple_estimates", False)
-    return await estimate_recipe_generic(request, estimate_recipe_cvxpy, use_simple_estimates=use_simple)
+    options = payload.get("options", {})
+    if not isinstance(options, dict):
+        options = {}
+    return await estimate_recipe_generic(
+        request,
+        estimate_recipe_cvxpy,
+        use_simple_estimates=options.get("use_simple_estimates", False),
+        prior_weighting=options.get("prior_weighting"),
+    )
 
 @app.post("/api/v3/get_penalties")
 async def recipe(request: Request):
