@@ -16,12 +16,13 @@ def test_prepare_product_populates_nutrients():
 
     # Check that units are normalised
     calcium = ingredient_nutrients.get('calcium')
-    assert 0.001 < calcium['percent_min'] < 0.006
-    assert 0.010 < calcium['percent_max'] < 0.020
+    # en:tomato is CIQUAL 20385 "Tomato, raw -average-" (6.8 mg of calcium per 100 g)
+    assert 0.001 < calcium['percent_min'] < 0.010
+    assert 0.005 < calcium['percent_max'] < 0.020
 
     # Includes water content
     water = ingredient_nutrients.get('water')
-    assert 80 < water['percent_min'] < 90
+    assert 90 < water['percent_min'] < 97
 
 def test_prepare_product_looks_up_ciqual_code():
     product = {'ingredients': [{'id':'en:tomato'}]}
@@ -57,3 +58,9 @@ def test_get_ciqual_code_should_use_proxy_if_no_main_code():
     ciqual_code, ciqual_proxy_code = get_ciqual_code('en:tomato-sauce')
     assert ciqual_code is None
     assert ciqual_proxy_code == '11107'
+
+
+def test_get_ciqual_code_undef_does_not_inherit_from_parent():
+    # en:pork has a CIQUAL proxy code (raw pork shoulder), en:pork-rind is a child of en:pork with an "undef" proxy code
+    assert get_ciqual_code('en:pork') != (None, None)
+    assert get_ciqual_code('en:pork-rind') == (None, None)
