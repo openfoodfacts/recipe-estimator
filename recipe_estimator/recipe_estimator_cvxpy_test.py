@@ -471,3 +471,40 @@ def test_specific_ingredient_quantity_is_not_used_if_the_label_specifies_a_perce
 
     assert product['recipe_estimator']['skipped_specific_ingredients'] == ['en:pork-meat']
     assert abs(product['ingredients'][0]['quantity_estimate'] - 140) <= 0.5
+
+
+def test_dry_cured_meats_lose_water():
+    # Dry sausages are made with about 150 g of meat for 100 g of product (category yield)
+    product = dried_sausage([meat('en:pork-meat'), salt()], [])
+    product['categories_tags'] = ['en:meats', 'en:prepared-meats', 'en:sausages', 'en:dry-sausages']
+
+    estimate_recipe(product)
+
+    pork = product['ingredients'][0]
+    total_quantity = sum(ingredient['quantity_estimate'] for ingredient in product['ingredients'])
+    assert product['recipe_estimator']['category_yield'] == {'name': 'dry-cured meats', 'quantity': 150}
+    assert 120 <= total_quantity <= 250
+    assert pork['quantity_estimate'] > 115
+    assert abs(sum(ingredient['percent_estimate'] for ingredient in product['ingredients']) - 100) < 0.1
+
+
+def test_category_yield_is_not_used_for_other_categories():
+    product = dried_sausage([meat('en:pork-meat'), salt()], [])
+    product['categories_tags'] = ['en:meats', 'en:prepared-meats', 'en:hams', 'en:white-hams']
+
+    estimate_recipe(product)
+
+    assert 'category_yield' not in product['recipe_estimator']
+
+
+def test_category_yield_is_not_used_if_the_label_gives_quantities_for_100g_of_product():
+    product = dried_sausage(
+        [meat('en:pork-meat'), salt()],
+        [{'id': 'en:pork-meat', 'quantity_g': 110}],
+    )
+    product['categories_tags'] = ['en:dry-sausages']
+
+    estimate_recipe(product)
+
+    assert 'category_yield' not in product['recipe_estimator']
+    assert abs(product['ingredients'][0]['quantity_estimate'] - 110) <= 0.5
