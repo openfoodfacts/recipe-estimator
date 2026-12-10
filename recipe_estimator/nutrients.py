@@ -27,6 +27,13 @@ def get_ciqual_code(ingredient_id):
     if ciqual_code_object:
         ciqual_proxy_code = ciqual_code_object['en']
 
+    # "undef" in the taxonomy means that the ingredient has no CIQUAL code and must not inherit the code of its parents
+    # (e.g. en:pork-rind must not get the code of en:pork, raw pork shoulder)
+    if ciqual_code == 'undef' or ciqual_proxy_code == 'undef':
+        ciqual_code = None if ciqual_code == 'undef' else ciqual_code
+        ciqual_proxy_code = None if ciqual_proxy_code == 'undef' else ciqual_proxy_code
+        return ciqual_code, ciqual_proxy_code
+
     if not ciqual_code and not ciqual_proxy_code:
         parents = ingredient.get('parents', None)
         if parents:
