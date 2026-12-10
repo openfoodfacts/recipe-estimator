@@ -1,4 +1,4 @@
-# Category yield for dry-cured meats (evaluation 2026-12-08)
+# Category yield for dry-cured meats (evaluations 2026-12-08 and 2026-12-10)
 
 ## Problem
 
@@ -33,8 +33,46 @@ with drying yields of 60-70%.
 
 ## Results
 
-recipe-estimator-metrics, declared percents and declared quantities hidden. Paired difference against main (`dc7d14c`) with a
-95% bootstrap CI.
+recipe-estimator-metrics, declared percents and declared quantities hidden. Paired difference with a 95% bootstrap CI.
+
+### Baseline: main + #189 (taxonomy refreshed with the CIQUAL 2025 codes), run 2026-12-10
+
+Baseline: `7742a49` (#189 on main `dc7d14c`). This PR: `938fc61`, a local merge of this PR and #189. With #189, `en:pork` has the
+CIQUAL proxy of raw pork shoulder (28001) and `en:beef` of raw beef round (6102), so they contain water and can lose it.
+
+| Test set | Metric | main + #189 | This PR + #189 | Difference |
+|---|---|---:|---:|---:|
+| water-loss-processed-meat | quantities declared for 100 g of product, mean error per product (g, 114 products) | 45.3 | 38.9 | −6.4 [−9.0, −3.8] |
+| water-loss-processed-meat | of which dry-cured meats (55 products), estimated / declared median (g) | 94 / 146 | 108 / 146 | error 49.8 → 36.5 |
+| water-loss-dried | quantities declared for 100 g of product (g, 328 products) | 36.1 | 32.8 | −3.2 [−4.6, −2.0] |
+| water-loss-dried | of which dry-cured meats (66 products), estimated / declared median (g) | 83 / 146 | 106 / 146 | error 53.8 → 37.8 |
+| water-loss-processed-meat | declared percents of moisture-loss products, as recipe share (pp, 385) | 17.2 | 16.9 | −0.3 [−0.6, −0.0] |
+| water-loss-processed-meat | the same percents, as quantity for 100 g (pp, 385) | 19.6 | 20.1 | +0.5 [+0.1, +0.9] |
+| fr-2026-specified | share error (pp, 1284) | 17.8 | 17.8 | −0.0 [−0.0, +0.0] |
+| en-2026-specified | share error (pp, 1271) | 16.0 | 16.0 | −0.0 [−0.0, +0.0] |
+| fr-2026-mostly-specified | share error (pp, 928) | 29.7 | 29.7 | −0.0 [−0.0, +0.0] |
+| en-2026-mostly-specified | share error (pp, 436) | 30.7 | 30.7 | +0.0 [+0.0, +0.0] |
+| other-2026-mostly-specified | share error (pp, 905) | 32.4 | 32.4 | −0.0 [−0.1, +0.1] |
+
+The category yield is used for 209 products. Its bounds are skipped for 2 of them (24 before #189, when pork and beef could not
+lose water).
+
+#189 alone already reduces the error on declared quantities (processed meats 57.8 → 45.3 g, dried 42.6 → 36.1 g): products whose
+main ingredient is pork or beef now get nutrient data for it. The gain of this PR is smaller on top of #189 (−6.4 g instead of
+−11.3 g on processed meats), but the two add up: 57.8 → 38.9 g on processed meats, 42.6 → 32.8 g on dried products.
+
+Dry-cured meats whose first ingredient is `en:pork` or `en:beef` (4 products in water-loss-processed-meat): 69.2 g of error on main,
+59.4 g with #189, 26.1 g with this PR and #189. Without #189, this PR did not change them (70.9 g), as the meat had no water content.
+
+The total quantity of ingredients of dry-cured meats is now close to the target (median 144 g for 150 g), and 150 g matches the
+labels (median 153 g of meat for 100 g of dry sausage). The yield target does not need to be changed. The remaining error (108 g of
+meat estimated, 146 g declared) comes from the share of meat in the total: 75% estimated, against about 95% on the labels.
+Other processed meats (cooked hams, sausages) are not included. Their remaining error also comes from the share of meat (87 g
+estimated, 108 g declared), not from water loss.
+
+### Baseline: main before #189, run 2026-12-08
+
+Baseline: main `dc7d14c`. This PR: `bd7fd27`.
 
 | Test set | Metric | main | This PR | Difference |
 |---|---|---:|---:|---:|
@@ -49,11 +87,9 @@ recipe-estimator-metrics, declared percents and declared quantities hidden. Pair
 | en-2026-mostly-specified | share error (pp, 436) | 31.4 | 31.4 | +0.0 [+0.0, +0.0] |
 | other-2026-mostly-specified | share error (pp, 905) | 33.3 | 33.2 | −0.2 [−0.4, −0.0] |
 
-Water loss can only apply to ingredients with a CIQUAL water content. `en:pork` and `en:beef` have no CIQUAL code, so the
-17 processed meats whose first ingredient is one of them are unchanged (error 78.9 → 77.3 g). Other processed meats (cooked hams,
-sausages) are not included. Their remaining error comes from the share of meat (75 g estimated, 108 g declared), not from water loss.
+Category yield used for 209 products, bounds skipped for 24.
 
-Other categories evaluated and not included:
+Other categories evaluated (2026-12-08, before #189) and not included:
 
 - jams (110 g): the error on declared fruit quantities gets worse (13.5 → 16.7 g);
 - crisps (320 g, from a dry-matter balance): the raw potato quantities become physically consistent, but the agreement with label
