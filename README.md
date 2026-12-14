@@ -105,3 +105,9 @@ We welcome contributions of all kinds - code, documentation, testing, and feedba
 
 **Part of the [Open Food Facts](https://openfoodfacts.org) ecosystem** 🌍
 
+
+## 📄 License
+
+The Recipe Estimator is free software, released under the [GNU Affero General Public License v3](LICENSE), like the [Open Food Facts server](https://github.com/openfoodfacts/openfoodfacts-server).
+
+The ingredient data in `recipe_estimator/assets` comes from the Open Food Facts taxonomies and from the [CIQUAL](https://ciqual.anses.fr/) table of Anses, under their own terms. Product data from Open Food Facts is available under the [Open Database License](https://world.openfoodfacts.org/data).
