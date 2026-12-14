@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.5.0](https://github.com/openfoodfacts/recipe-estimator/compare/v0.4.2...v0.5.0) (2026-12-10)
+
+
+### Features
+
+* expected yield of dry-cured meats in cvxpy ([#188](https://github.com/openfoodfacts/recipe-estimator/issues/188)) ([615f339](https://github.com/openfoodfacts/recipe-estimator/commit/615f339f99dfac057ffcb64bd500998b579007e8))
+* keep cvxpy pass 2 close to the pass 1 solution ([#187](https://github.com/openfoodfacts/recipe-estimator/issues/187)) ([dc7d14c](https://github.com/openfoodfacts/recipe-estimator/commit/dc7d14c9362ebf06e00d8c679157fc8fed6c2cc0))
+* use quantities of specific ingredients for 100 g of product ([#186](https://github.com/openfoodfacts/recipe-estimator/issues/186)) ([0f7eb0b](https://github.com/openfoodfacts/recipe-estimator/commit/0f7eb0bc300ff397c077abb4694797e437004adb))
+
+
+### Bug Fixes
+
+* add missing ingredient_limits module for cvxpy estimator ([#184](https://github.com/openfoodfacts/recipe-estimator/issues/184)) ([cdb1438](https://github.com/openfoodfacts/recipe-estimator/commit/cdb143810f79691aef9dcaf39c1473115dd52e26))
+* cvxpy percent_estimate is the recipe share, quantity_estimate the quantity per 100 g ([#177](https://github.com/openfoodfacts/recipe-estimator/issues/177)) ([50c1a4c](https://github.com/openfoodfacts/recipe-estimator/commit/50c1a4cd2b5fddbe188f0d65153effaf81b8ece9))
+* refresh the ingredients taxonomy with the CIQUAL 2025 codes, handle "undef" codes ([#189](https://github.com/openfoodfacts/recipe-estimator/issues/189)) ([7175ad5](https://github.com/openfoodfacts/recipe-estimator/commit/7175ad514872c1fbdb9cd391cb2c634f8f417d53))
+
+
+### Technical
+
+* pin GitHub Actions using workflow lockfile ([#178](https://github.com/openfoodfacts/recipe-estimator/issues/178)) ([8a5a8b8](https://github.com/openfoodfacts/recipe-estimator/commit/8a5a8b8d68c861bb78e95c20bdd6e98731deb278))
+* replace pull_request_target with pull_request ([#181](https://github.com/openfoodfacts/recipe-estimator/issues/181)) ([607bc1e](https://github.com/openfoodfacts/recipe-estimator/commit/607bc1ec82ed501238234d6d2b11e15777f3c796))
+* update labeler.yml for new files and labels ([#179](https://github.com/openfoodfacts/recipe-estimator/issues/179)) ([f1592bb](https://github.com/openfoodfacts/recipe-estimator/commit/f1592bb12c91424d0d38ea91f721013de242911a))
+
 ## [0.4.2](https://github.com/openfoodfacts/recipe-estimator/compare/v0.4.1...v0.4.2) (2026-08-19)
 
 
