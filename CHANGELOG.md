@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/openfoodfacts/recipe-estimator/compare/v0.5.0...v0.5.1) (2026-12-14)
+
+
+### Technical
+
+* add the AGPL v3 licence, as for the Open Food Facts server ([#190](https://github.com/openfoodfacts/recipe-estimator/issues/190)) ([0fc21c0](https://github.com/openfoodfacts/recipe-estimator/commit/0fc21c05400f926b09a52f8b037aed411eadc8ec))
+
 ## [0.5.0](https://github.com/openfoodfacts/recipe-estimator/compare/v0.4.2...v0.5.0) (2026-12-10)
 
 
